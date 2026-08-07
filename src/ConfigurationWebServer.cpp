@@ -54,6 +54,35 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                         class="flex-1 border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
                 </label>
 
+                <div class="flex flex-col sm:flex-row gap-4 sm:gap-5">
+                    <label class="flex flex-col sm:flex-row gap-2 flex-1">
+                        <!-- o sinal de porcentagem vai como entidade &#37; de proposito:
+                             o caractere literal abriria um placeholder no processador
+                             de templates e engoliria o HTML ate o proximo delimitador -->
+                        <span>Brilho m&aacute;x (&#37;):</span>
+                        <input
+                            name="bright-max"
+                            type="number"
+                            min="5"
+                            step="1"
+                            max="100"
+                            value='%BRIGHT_MAX%'
+                            class="border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                    </label>
+
+                    <label class="flex flex-col sm:flex-row gap-2 flex-1">
+                        <span>Brilho m&iacute;n (&#37;):</span>
+                        <input
+                            name="bright-min"
+                            type="number"
+                            min="1"
+                            step="1"
+                            max="100"
+                            value='%BRIGHT_MIN%'
+                            class="border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                    </label>
+                </div>
+
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                     <span>OpenSkyAPI Client ID:</span>
                     <input
@@ -135,6 +164,8 @@ void ConfigurationWebServer::Initialise() {
         const String latitude = prefs.getString("latitude", "");
         const String longitude = prefs.getString("longitude", "");
         const String radius = prefs.getString("radius", "1.0");
+        const String brightMax = prefs.getString("bright-max", "100");
+        const String brightMin = prefs.getString("bright-min", "4");
         const String openskyClientId = prefs.getString("opensky-id", "");
         String openskySecret = prefs.getString("opensky-secret", "");
         const String scanlineEnabled = prefs.getString("scanline", "true");
@@ -149,11 +180,13 @@ void ConfigurationWebServer::Initialise() {
         AsyncWebServerResponse* response = request->beginResponse(
             200, "text/html",
             (const uint8_t*)CONFIG_HTML, sizeof(CONFIG_HTML) - 1,
-            [latitude, longitude, radius, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled]
+            [latitude, longitude, radius, brightMax, brightMin, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled]
             (const String& var) -> String {
                 if (var == "LATITUDE")       return latitude;
                 if (var == "LONGITUDE")      return longitude;
                 if (var == "RADIUS")         return radius;
+                if (var == "BRIGHT_MAX")     return brightMax;
+                if (var == "BRIGHT_MIN")     return brightMin;
                 if (var == "OPENSKY_ID")     return openskyClientId;
                 if (var == "OPENSKY_SECRET") return openskySecret;
                 if (var == "SCANLINE")       return scanlineEnabled == "true" ? "checked" : "";
@@ -185,6 +218,8 @@ void ConfigurationWebServer::Initialise() {
         TrySaveParam("latitude");
         TrySaveParam("longitude");
         TrySaveParam("radius");
+        TrySaveParam("bright-max");
+        TrySaveParam("bright-min");
         TrySaveParam("opensky-id");
 
         const auto* param = request->getParam("opensky-secret", true);
@@ -214,4 +249,11 @@ const String ConfigurationWebServer::GetStoredString(const char* key)
     const String value = prefs.getString(key, "");
     prefs.end();
     return value;
+}
+
+void ConfigurationWebServer::SetStoredString(const char* key, const String& value)
+{
+    prefs.begin("config", false);
+    prefs.putString(key, value);
+    prefs.end();
 }
