@@ -10,16 +10,38 @@ namespace Theme
     struct Palette
     {
         const char* name;
-        float r, g, b; // fator por canal aplicado sobre a intensidade
+        float r, g, b;          // fator por canal aplicado sobre a intensidade
+        bool altitudeColours;   // aeronaves coloridas por altitude, em vez da matiz unica
     };
 
     inline constexpr Palette PALETTES[] = {
-        { "VERDE",  0.00f, 1.00f, 0.00f },
-        { "AMBAR",  1.00f, 0.72f, 0.00f },
-        { "CIANO",  0.00f, 0.85f, 1.00f },
-        { "BRANCO", 1.00f, 1.00f, 1.00f },
+        { "VERDE",    0.00f, 1.00f, 0.00f, false },
+        { "AMBAR",    1.00f, 0.72f, 0.00f, false },
+        { "CIANO",    0.00f, 0.85f, 1.00f, false },
+        { "BRANCO",   1.00f, 1.00f, 1.00f, false },
+        // A grade segue verde; so as aeronaves ganham cor propria.
+        { "COLORIDO", 0.00f, 1.00f, 0.00f, true  },
     };
     inline constexpr int PALETTE_COUNT = sizeof(PALETTES) / sizeof(PALETTES[0]);
+
+    // Faixas de altitude do modo COLORIDO, em metros, da mais baixa para a mais alta.
+    // Mesma convencao do FlightRadar24 e do tar1090: baixo quente, alto frio - assim a
+    // cor passa a carregar a altura, em vez de ser enfeite.
+    struct AltitudeBand
+    {
+        float ceilingMeters;
+        uint8_t r, g, b;
+    };
+
+    inline constexpr AltitudeBand ALTITUDE_BANDS[] = {
+        {  1200.0f, 255,  70,  50 },  // vermelho
+        {  3000.0f, 255, 150,  40 },  // laranja
+        {  6000.0f, 240, 225,  70 },  // amarelo
+        {  9000.0f,  95, 225,  95 },  // verde
+        { 12000.0f,  80, 205, 255 },  // ciano
+        { 99000.0f, 185, 140, 255 },  // violeta
+    };
+    inline constexpr int ALTITUDE_BAND_COUNT = sizeof(ALTITUDE_BANDS) / sizeof(ALTITUDE_BANDS[0]);
 
     // Niveis semanticos, do primeiro plano ao fundo. A distancia entre eles e o que
     // garante que o dado da aeronave continue legivel por cima da grade.
@@ -77,4 +99,39 @@ namespace Theme
     [[nodiscard]] inline uint32_t Label() { return Shade(LEVEL_LABEL); }
     [[nodiscard]] inline uint32_t Dim() { return Shade(LEVEL_DIM); }
     [[nodiscard]] inline uint32_t Grid() { return Shade(LEVEL_GRID); }
+
+    // --- cor das aeronaves -----------------------------------------------------
+    // Fora do modo COLORIDO estas funcoes devolvem o primeiro plano da paleta, de modo
+    // que o codigo de desenho chama sempre as mesmas e nao precisa saber do modo.
+
+    [[nodiscard]] inline bool AircraftColoursByAltitude()
+    {
+        return PALETTES[currentIndex].altitudeColours;
+    }
+
+    [[nodiscard]] inline const AltitudeBand& BandFor(float altitudeMeters)
+    {
+        for (int i = 0; i < ALTITUDE_BAND_COUNT; i++)
+            if (altitudeMeters < ALTITUDE_BANDS[i].ceilingMeters)
+                return ALTITUDE_BANDS[i];
+
+        return ALTITUDE_BANDS[ALTITUDE_BAND_COUNT - 1];
+    }
+
+    [[nodiscard]] inline uint32_t AircraftShade(float altitudeMeters)
+    {
+        if (!AircraftColoursByAltitude()) return Foreground();
+
+        const AltitudeBand& band = BandFor(altitudeMeters);
+        return lgfx::color888(band.r, band.g, band.b);
+    }
+
+    // Mesma cor em RGB565, para recolorir o bitmap do icone
+    [[nodiscard]] inline uint16_t AircraftShade565(float altitudeMeters)
+    {
+        if (!AircraftColoursByAltitude()) return Shade565(LEVEL_FG);
+
+        const AltitudeBand& band = BandFor(altitudeMeters);
+        return lgfx::color565(band.r, band.g, band.b);
+    }
 }

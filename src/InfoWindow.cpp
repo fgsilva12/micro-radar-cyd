@@ -1,5 +1,6 @@
 #include "InfoWindow.h"
 #include "Theme.h"
+#include "Lang.h"
 
 TouchButton InfoWindow::PrevButton()
 {
@@ -50,19 +51,19 @@ void InfoWindow::DrawFrame()
 
     // A OpenSky entrega altitude em metros e velocidade em m/s; a conversao para km/h
     // acontece no snapshot, entao aqui e so formatacao.
-    DrawRow(0, "Distancia", String(a.distanceKm, 1) + " km");
-    DrawRow(1, "Altitude", String((int)a.altitudeM) + " m");
-    DrawRow(2, "Velocidade", String((int)a.speedKmh) + " km/h");
+    DrawRow(0, Lang::T(Lang::DISTANCE), String(a.distanceKm, 1) + " km");
+    DrawRow(1, Lang::T(Lang::ALTITUDE), String((int)a.altitudeM) + " m");
+    DrawRow(2, Lang::T(Lang::SPEED), String((int)a.speedKmh) + " km/h");
 
     const String climb = (a.verticalRateMs >= 0 ? "+" : "") + String(a.verticalRateMs, 1) + " m/s";
-    DrawRow(3, "Vertical", climb);
+    DrawRow(3, Lang::T(Lang::VERTICAL), climb);
 
-    DrawRow(4, "Rumo", String((int)a.headingDeg) + " graus");
-    DrawRow(5, "Squawk", a.squawk.isEmpty() ? "-" : a.squawk);
-    DrawRow(6, "Origem", a.originCountry.isEmpty() ? "-" : a.originCountry);
+    DrawRow(4, Lang::T(Lang::HEADING), String((int)a.headingDeg) + String(" ") + Lang::T(Lang::DEGREES));
+    DrawRow(5, Lang::T(Lang::SQUAWK), a.squawk.isEmpty() ? "-" : a.squawk);
+    DrawRow(6, Lang::T(Lang::ORIGIN), a.originCountry.isEmpty() ? "-" : a.originCountry);
 
     DrawButton(PrevButton(), "<");
-    DrawButton(CloseButton(), "FECHAR");
+    DrawButton(CloseButton(), Lang::T(Lang::CLOSE));
     DrawButton(NextButton(), ">");
 
     tft.setTextDatum(lgfx::top_left);

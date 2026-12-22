@@ -3,6 +3,7 @@
 #include <WiFiManager.h>
 
 #include "Theme.h"
+#include "Lang.h"
 
 namespace WiFiManagerHelpers
 {
@@ -18,8 +19,8 @@ namespace WiFiManagerHelpers
             tft.setTextColor(Theme::Foreground());
 
             const int lineHeight = tft.fontHeight() + 10;
-            tft.drawCenterString("- SETUP -", tft.width() / 2, tft.height() / 2 - lineHeight);
-            tft.drawCentreString("Connect to this WiFi hotspot:", tft.width() / 2, tft.height() / 2);
+            tft.drawCenterString(Lang::T(Lang::SETUP), tft.width() / 2, tft.height() / 2 - lineHeight);
+            tft.drawCentreString(Lang::T(Lang::HOTSPOT_PROMPT), tft.width() / 2, tft.height() / 2);
             tft.drawCenterString(WiFiManagerName, tft.width() / 2, tft.height() / 2 + lineHeight);
             }
         );

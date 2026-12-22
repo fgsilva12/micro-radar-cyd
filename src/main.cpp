@@ -13,6 +13,7 @@
 #include "InfoWindow.h"
 #include "DrawHelpers.h"
 #include "Theme.h"
+#include "Lang.h"
 #include "TouchButton.h"
 #include "models/Aircraft.h"
 #include "models/TrackedAircraft.h"
@@ -183,6 +184,7 @@ void setup()
 
   // tema antes de qualquer desenho, para que ate a tela de conexao ja saia na cor certa
   Theme::Set(configServer.GetStoredString("theme").toInt());
+  Lang::Set(configServer.GetStoredString("lang").toInt());
 
   BoardPeripherals::Initialise();
   BoardPeripherals::SetBrightnessRange(
@@ -196,7 +198,7 @@ void setup()
   // establish WiFi connection
   tft.fillScreen(Theme::Background());
   tft.setTextColor(Theme::Foreground());
-  tft.drawCentreString("Connecting to WiFi...", tft.width() / 2, tft.height() / 2);
+  tft.drawCentreString(Lang::T(Lang::CONNECTING_WIFI), tft.width() / 2, tft.height() / 2);
 
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);

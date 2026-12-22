@@ -19,7 +19,7 @@ namespace BoardPeripherals
     constexpr int PIN_LED_BLUE = 17;
     constexpr int PIN_BACKLIGHT = 21;
 
-    constexpr int BACKLIGHT_PWM_CHANNEL = 5;
+    // desde o Arduino-ESP32 3.x o LEDC se configura por pino, e nao por canal
     constexpr int BACKLIGHT_PWM_FREQ = 5000;
     constexpr int BACKLIGHT_PWM_BITS = 8; // casa com a escala de brilho 0-255 abaixo
 
@@ -82,13 +82,16 @@ namespace BoardPeripherals
         digitalWrite(PIN_LED_GREEN, LED_OFF);
         digitalWrite(PIN_LED_BLUE, LED_OFF);
 
+        // No Arduino-ESP32 3.x o canal precisa existir antes de receber atenuacao: sem
+        // esta leitura descartada o boot acusa "Pin is not configured as analog channel"
+        // e a atenuacao nao e aplicada.
+        analogRead(PIN_LDR);
         analogSetPinAttenuation(PIN_LDR, ADC_11db); // faixa de entrada completa, 0-3.3V
 
         // toma posse do pino do backlight; roda depois do tft.init(), entao recupera o
         // pino de qualquer coisa que o LovyanGFX tenha deixado ligada nele
-        ledcSetup(BACKLIGHT_PWM_CHANNEL, BACKLIGHT_PWM_FREQ, BACKLIGHT_PWM_BITS);
-        ledcAttachPin(PIN_BACKLIGHT, BACKLIGHT_PWM_CHANNEL);
-        ledcWrite(BACKLIGHT_PWM_CHANNEL, BRIGHTNESS_SCALE);
+        ledcAttach(PIN_BACKLIGHT, BACKLIGHT_PWM_FREQ, BACKLIGHT_PWM_BITS);
+        ledcWrite(PIN_BACKLIGHT, BRIGHTNESS_SCALE);
     }
 
     // Define a faixa de brilho em porcentagem, vinda da pagina de configuracao. Como os
@@ -156,6 +159,6 @@ namespace BoardPeripherals
         const float perceived = smoothedBrightness / (float)BRIGHTNESS_SCALE;
         uint32_t duty = (uint32_t)(BRIGHTNESS_SCALE * powf(perceived, BACKLIGHT_GAMMA));
         if (duty < DUTY_MIN) duty = DUTY_MIN;
-        ledcWrite(BACKLIGHT_PWM_CHANNEL, duty);
+        ledcWrite(PIN_BACKLIGHT, duty);
     }
 }

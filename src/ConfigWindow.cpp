@@ -6,6 +6,7 @@
 
 #include "ConfigWindow.h"
 #include "Theme.h"
+#include "Lang.h"
 
 // Apelidos como funcoes, e nao como constantes: a paleta muda em tempo de execucao, e
 // uma constante de escopo de arquivo ficaria congelada na cor do boot.
@@ -77,19 +78,19 @@ void ConfigWindow::DrawFrame()
     tft.fillRect(WIN_X, WIN_Y, WIN_W, WIN_H, COLOR_BG());
     tft.drawRect(WIN_X, WIN_Y, WIN_W, WIN_H, COLOR_FG());
 
-    DrawStepperRow(ROW_BRIGHT_MAX, "Brilho max", brightMax);
-    DrawStepperRow(ROW_BRIGHT_MIN, "Brilho min", brightMin);
-    DrawToggleRow(ROW_SCANLINE, "Varredura", scanline);
-    DrawToggleRow(ROW_INFO_TEXT, "Info aeronave", infoText);
-    DrawToggleRow(ROW_TRIANGLE, "Avioes dir.", triangle);
+    DrawStepperRow(ROW_BRIGHT_MAX, Lang::T(Lang::BRIGHT_MAX), brightMax);
+    DrawStepperRow(ROW_BRIGHT_MIN, Lang::T(Lang::BRIGHT_MIN), brightMin);
+    DrawToggleRow(ROW_SCANLINE, Lang::T(Lang::SCANLINE), scanline);
+    DrawToggleRow(ROW_INFO_TEXT, Lang::T(Lang::INFO_TEXT), infoText);
+    DrawToggleRow(ROW_TRIANGLE, Lang::T(Lang::TRIANGLES), triangle);
     DrawThemeRow();
-    DrawWideButton(WifiButton(), "TROCAR WIFI", false);
+    DrawWideButton(WifiButton(), Lang::T(Lang::CHANGE_WIFI), false);
     DrawBottomBar();
 }
 
 void ConfigWindow::DrawThemeRow()
 {
-    DrawWideButton(ThemeButton(), String("TEMA: ") + Theme::CurrentName(), false);
+    DrawWideButton(ThemeButton(), String(Lang::T(Lang::THEME)) + Theme::CurrentName(), false);
 }
 
 void ConfigWindow::DrawStepperRow(int index, const char* label, int value)
@@ -143,7 +144,7 @@ void ConfigWindow::DrawToggleRow(int index, const char* label, bool value)
 
     tft.setTextSize(2);
     tft.setTextDatum(lgfx::middle_center);
-    tft.drawString(value ? "SIM" : "NAO", toggle.x + toggle.w / 2, centreY);
+    tft.drawString(value ? Lang::T(Lang::YES) : Lang::T(Lang::NO), toggle.x + toggle.w / 2, centreY);
 
     tft.setTextColor(COLOR_FG());
     tft.setTextDatum(lgfx::top_left);
@@ -170,8 +171,8 @@ void ConfigWindow::DrawWideButton(const TouchButton& btn, const String& label, b
 
 void ConfigWindow::DrawBottomBar()
 {
-    DrawWideButton(CancelButton(), "VOLTAR", false);
-    DrawWideButton(SaveButton(), "SALVAR", true);
+    DrawWideButton(CancelButton(), Lang::T(Lang::BACK), false);
+    DrawWideButton(SaveButton(), Lang::T(Lang::SAVE), true);
 }
 
 void ConfigWindow::Save()
@@ -190,7 +191,7 @@ void ConfigWindow::Save()
     tft.setTextColor(COLOR_FG());
     tft.setTextSize(2);
     tft.setTextDatum(lgfx::middle_center);
-    tft.drawString("Salvando...", tft.width() / 2, tft.height() / 2);
+    tft.drawString(Lang::T(Lang::SAVING), tft.width() / 2, tft.height() / 2);
     tft.setTextDatum(lgfx::top_left);
 
     delay(700);
@@ -206,8 +207,8 @@ void ConfigWindow::ForgetWifi()
     tft.setTextColor(COLOR_FG());
     tft.setTextSize(2);
     tft.setTextDatum(lgfx::middle_center);
-    tft.drawString("Esquecendo", tft.width() / 2, tft.height() / 2 - 14);
-    tft.drawString("a rede...", tft.width() / 2, tft.height() / 2 + 14);
+    tft.drawString(Lang::T(Lang::FORGETTING_1), tft.width() / 2, tft.height() / 2 - 14);
+    tft.drawString(Lang::T(Lang::FORGETTING_2), tft.width() / 2, tft.height() / 2 + 14);
     tft.setTextDatum(lgfx::top_left);
 
     WiFiManager wm;
@@ -226,41 +227,41 @@ bool ConfigWindow::HandleTouch(int px, int py)
         brightMax = max(5, brightMax - BRIGHT_STEP);
         if (brightMin > brightMax) {
             brightMin = brightMax;
-            DrawStepperRow(ROW_BRIGHT_MIN, "Brilho min", brightMin);
+            DrawStepperRow(ROW_BRIGHT_MIN, Lang::T(Lang::BRIGHT_MIN), brightMin);
         }
-        DrawStepperRow(ROW_BRIGHT_MAX, "Brilho max", brightMax);
+        DrawStepperRow(ROW_BRIGHT_MAX, Lang::T(Lang::BRIGHT_MAX), brightMax);
         return false;
     }
     if (PlusButton(ROW_BRIGHT_MAX).Contains(px, py)) {
         brightMax = min(100, brightMax + BRIGHT_STEP);
-        DrawStepperRow(ROW_BRIGHT_MAX, "Brilho max", brightMax);
+        DrawStepperRow(ROW_BRIGHT_MAX, Lang::T(Lang::BRIGHT_MAX), brightMax);
         return false;
     }
     if (MinusButton(ROW_BRIGHT_MIN).Contains(px, py)) {
         brightMin = max(1, brightMin - BRIGHT_STEP);
-        DrawStepperRow(ROW_BRIGHT_MIN, "Brilho min", brightMin);
+        DrawStepperRow(ROW_BRIGHT_MIN, Lang::T(Lang::BRIGHT_MIN), brightMin);
         return false;
     }
     if (PlusButton(ROW_BRIGHT_MIN).Contains(px, py)) {
         brightMin = min(brightMax, brightMin + BRIGHT_STEP);
-        DrawStepperRow(ROW_BRIGHT_MIN, "Brilho min", brightMin);
+        DrawStepperRow(ROW_BRIGHT_MIN, Lang::T(Lang::BRIGHT_MIN), brightMin);
         return false;
     }
 
     // liga/desliga
     if (ToggleButton(ROW_SCANLINE).Contains(px, py)) {
         scanline = !scanline;
-        DrawToggleRow(ROW_SCANLINE, "Varredura", scanline);
+        DrawToggleRow(ROW_SCANLINE, Lang::T(Lang::SCANLINE), scanline);
         return false;
     }
     if (ToggleButton(ROW_INFO_TEXT).Contains(px, py)) {
         infoText = !infoText;
-        DrawToggleRow(ROW_INFO_TEXT, "Info aeronave", infoText);
+        DrawToggleRow(ROW_INFO_TEXT, Lang::T(Lang::INFO_TEXT), infoText);
         return false;
     }
     if (ToggleButton(ROW_TRIANGLE).Contains(px, py)) {
         triangle = !triangle;
-        DrawToggleRow(ROW_TRIANGLE, "Avioes dir.", triangle);
+        DrawToggleRow(ROW_TRIANGLE, Lang::T(Lang::TRIANGLES), triangle);
         return false;
     }
 

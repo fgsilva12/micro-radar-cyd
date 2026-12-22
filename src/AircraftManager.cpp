@@ -13,28 +13,34 @@ constexpr double RADIUS_MAX = 2.4;
 namespace
 {
     // Os bitmaps em PlaneIcons.h sao, na pratica, uma mascara: cada pixel e o valor
-    // transparente ou verde puro. Para o tema valer tambem para as aeronaves, mantemos
-    // copias recoloridas em RAM (4 icones x 225 px x 2 bytes = 1,8 KB) e so as refazemos
-    // quando a paleta muda - dai a comparacao de geracao.
+    // transparente ou verde puro. Recolorir e so trocar todo pixel nao transparente
+    // pela cor pedida.
+    //
+    // No modo COLORIDO a cor muda de aeronave para aeronave, entao nao da mais para
+    // guardar um icone pronto por direcao. O cache virou de uma entrada so, valida
+    // enquanto direcao e cor se repetirem: aeronaves na mesma faixa de altitude e no
+    // mesmo rumo reaproveitam, e o pior caso e recolorir 225 pixels por aeronave -
+    // desprezivel para o ESP32.
     constexpr int ICON_PIXELS = PLANE_ICON_SIZE * PLANE_ICON_SIZE;
-    uint16_t iconCache[4][ICON_PIXELS];
-    uint32_t iconCacheGeneration = 0;
+    uint16_t iconBuffer[ICON_PIXELS];
+    int cachedIconIndex = -1;
+    uint16_t cachedIconTint = 0;
 
-    const uint16_t* TintedIcon(int index)
+    const uint16_t* TintedIcon(int index, uint16_t tint)
     {
-        if (iconCacheGeneration != Theme::Generation()) {
-            iconCacheGeneration = Theme::Generation();
+        if (index == cachedIconIndex && tint == cachedIconTint)
+            return iconBuffer;
 
-            const uint16_t tint = Theme::Shade565(Theme::LEVEL_FG);
-            const uint16_t* sources[4] = { planeUp, planeRight, planeDown, planeLeft };
-            for (int i = 0; i < 4; i++) {
-                for (int p = 0; p < ICON_PIXELS; p++) {
-                    const uint16_t src = pgm_read_word(&sources[i][p]);
-                    iconCache[i][p] = (src == PLANE_ICON_TRANSPARENT) ? PLANE_ICON_TRANSPARENT : tint;
-                }
-            }
+        cachedIconIndex = index;
+        cachedIconTint = tint;
+
+        const uint16_t* sources[4] = { planeUp, planeRight, planeDown, planeLeft };
+        for (int p = 0; p < ICON_PIXELS; p++) {
+            const uint16_t src = pgm_read_word(&sources[index][p]);
+            iconBuffer[p] = (src == PLANE_ICON_TRANSPARENT) ? PLANE_ICON_TRANSPARENT : tint;
         }
-        return iconCache[index];
+
+        return iconBuffer;
     }
 }
 
@@ -228,7 +234,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer)
             DrawAircraftInfo(backbuffer, x, y, tracked);
 
         if (!displayTriangles)
-            backbuffer.fillCircle(x, y, 3, Theme::Foreground());
+            backbuffer.fillCircle(x, y, 3, Theme::AircraftShade(tracked.state.baroAltitude));
         else if (tracked.state.category == CATEGORY_ROTORCRAFT)
             DrawHelicopterIcon(backbuffer, x, y, tracked);
         else
@@ -323,12 +329,14 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
 {
     const int lineHeight = tft.fontHeight() + 1;
 
-    // Mesmo nivel do icone da aeronave: dado e simbolo formam uma unica camada em
-    // primeiro plano, bem destacada da grade de alcance ao fundo.
+    // Mesma cor do icone da aeronave: dado e simbolo formam uma unica camada em
+    // primeiro plano, bem destacada da grade de alcance ao fundo. No modo COLORIDO
+    // isso faz o texto acompanhar a faixa de altitude, como na etiqueta de um radar.
     backbuffer.setTextSize(1);
-    backbuffer.setTextColor(Theme::Foreground());
+    backbuffer.setTextColor(Theme::AircraftShade(tracked.state.baroAltitude));
     backbuffer.drawString(tracked.state.callsign, x + 5, y + 5);
-    backbuffer.drawString(String(tracked.state.velocity) + "m/s", x + 5, y + 5 + lineHeight);
+    // a OpenSky entrega a velocidade em m/s; x3,6 converte para km/h
+    backbuffer.drawString(String((int)(tracked.state.velocity * 3.6f)) + "km/h", x + 5, y + 5 + lineHeight);
     backbuffer.drawString(String(tracked.state.baroAltitude) + "m", x + 5, y + 5 + lineHeight * 2);
 }
 
@@ -340,7 +348,7 @@ void AircraftManager::DrawHelicopterIcon(LGFX_Sprite& backbuffer, int x, int y, 
     constexpr int ROTOR = 6;
     constexpr int TAIL = 9;
 
-    const uint32_t color = Theme::Foreground();
+    const uint32_t color = Theme::AircraftShade(tracked.state.baroAltitude);
 
     // pas em X
     backbuffer.drawLine(x - ROTOR, y - ROTOR, x + ROTOR, y + ROTOR, color);
@@ -373,7 +381,7 @@ void AircraftManager::DrawAircraftIcon(LGFX_Sprite& backbuffer, int x, int y, co
     else
         iconIndex = 3; // planeLeft
 
-    const uint16_t* icon = TintedIcon(iconIndex);
+    const uint16_t* icon = TintedIcon(iconIndex, Theme::AircraftShade565(tracked.state.baroAltitude));
 
     constexpr int HALF = PLANE_ICON_SIZE / 2;
 
