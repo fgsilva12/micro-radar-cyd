@@ -9,6 +9,21 @@ mantém a lógica de rastreamento (API OpenSky, projeção das aeronaves, varred
 camada de interface para tirar proveito do que a CYD tem a mais: tela maior em retrato, toque,
 brilho automático e LED de status.
 
+## Gravando pelo navegador
+
+Quem só quer usar não precisa instalar nada:
+
+### ➜ [**fgsilva12.github.io/micro-radar-cyd**](https://fgsilva12.github.io/micro-radar-cyd/)
+
+Ligue a CYD pelo cabo USB, abra a página no **Chrome** ou no **Edge** e clique em gravar. O
+WebSerial não existe no Firefox nem no Safari, e a página avisa quando o navegador não serve.
+
+Marque **Erase device** se a placa já rodou outro firmware: a tabela de partições mudou para
+permitir atualização pela rede, e instalar por cima da antiga pode não iniciar.
+
+Depois da primeira gravação o cabo fica dispensável — a página de configuração tem **Atualizar
+firmware**, que recebe o `.bin` pela rede.
+
 ## O que muda em relação ao upstream
 
 **Hardware e drivers**
@@ -35,9 +50,11 @@ brilho automático e LED de status.
 
 **Aparência**
 
-- `include/Theme.h` (novo): paleta única do projeto, com quatro temas trocáveis em tempo de
-  execução (verde, âmbar, ciano, branco) e níveis semânticos de intensidade — do primeiro plano
-  aos anéis de alcance.
+- `include/Theme.h` (novo): paleta única do projeto, com cinco temas trocáveis em tempo de
+  execução e níveis semânticos de intensidade — do primeiro plano aos anéis de alcance. Quatro
+  são monocromáticos (verde, âmbar, ciano, branco); no quinto, **colorido**, cada aeronave é
+  pintada pela faixa de altitude — baixo em tons quentes, alto em tons frios, como no
+  FlightRadar24 — enquanto a grade permanece verde.
 - `include/PlaneIcons.h` (novo): ícones de aeronave, recoloridos conforme o tema ativo.
 - Layout em retrato (`setRotation(2)`): título e engrenagem no topo, radar quadrado de 240x240 no
   meio, controles de raio no rodapé.
@@ -45,6 +62,12 @@ brilho automático e LED de status.
 **Comportamento**
 
 - Três piscadas azuis no LED da placa sempre que uma aeronave nova entra no raio.
+- Atualização pela rede: a página de configuração recebe o `.bin` e grava na partição inativa.
+  A tabela de partições passou de `huge_app` para `min_spiffs`, já que OTA exige duas partições
+  de aplicação.
+- `include/Lang.h` (novo): os textos da tela em português e inglês, com o idioma escolhido na
+  página de configuração.
+- Velocidade em km/h, e não em m/s como no upstream.
 
 ## Hardware
 
@@ -60,9 +83,10 @@ Projeto [PlatformIO](https://platformio.org/):
 pio run --target upload
 ```
 
-O `platformio.ini` define um `build_dir` fora da árvore do projeto
-(`C:\pio-build\micro-radar-cyd`), para contornar o limite de comprimento de caminho do Windows.
-Ajuste ou remova essa linha conforme o seu ambiente.
+No Windows, evite caminhos com acento: o linker do toolchain xtensa lê o response file na
+codepage ANSI e falha ao gravar o `.map`, mesmo depois de compilar tudo. Se não der para mover o
+projeto, desvie só a saída com `build_dir = C:\pio-build\micro-radar-cyd` numa seção
+`[platformio]`.
 
 ## Primeiro uso
 
@@ -71,7 +95,8 @@ Ajuste ou remova essa linha conforme o seu ambiente.
 2. Com a placa na rede, acesse o IP dela pelo navegador para configurar latitude, longitude, raio e
    as credenciais da API OpenSky (`opensky-id` / `opensky-secret`). Sem credenciais a API funciona,
    mas com um limite de requisições bem menor.
-3. Os ajustes visuais ficam na engrenagem, na própria tela.
+3. Os ajustes visuais ficam na engrenagem, na própria tela. Idioma e tema também podem ser
+   escolhidos pela página de configuração.
 
 ## Créditos e licença
 
