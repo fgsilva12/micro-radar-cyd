@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Micro Radar CYD</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js"></script>
+<style>
+  :root {
+    --bg: #07100a;
+    --panel: #0d1a12;
+    --fg: #3dff85;
+    --fg-dim: #1f8a49;
+    --rule: #16351f;
+    --warn: #ffb020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    line-height: 1.6;
+    display: flex;
+    justify-content: center;
+    padding: 32px 20px 64px;
+  }
+  main { width: 100%; max-width: 680px; }
+
+  h1 {
+    font-size: clamp(26px, 6vw, 38px);
+    font-weight: 600;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .sub { color: var(--fg-dim); margin: 0 0 32px; }
+
+  .panel {
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .panel h2 {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    margin: 0 0 16px;
+    font-weight: 500;
+  }
+
+  esp-web-install-button { display: block; }
+  button.flash {
+    background: var(--fg);
+    color: #04140a;
+    border: 0;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    padding: 14px 28px;
+    cursor: pointer;
+    width: 100%;
+  }
+  button.flash:hover { background: #6bffa3; }
+  button.flash:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .unsupported {
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    padding: 14px;
+  }
+  .unsupported a { color: var(--warn); }
+
+  ol { padding-left: 20px; margin: 0; }
+  ol li { margin-bottom: 10px; }
+  ol li:last-child { margin-bottom: 0; }
+
+  .note {
+    font-size: 14px;
+    color: var(--fg-dim);
+    border-left: 2px solid var(--rule);
+    padding-left: 14px;
+    margin-top: 20px;
+  }
+  .en { color: var(--fg-dim); font-size: 14px; margin-top: 6px; }
+  a { color: var(--fg); }
+  footer {
+    color: var(--fg-dim);
+    font-size: 13px;
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+  }
+  code { color: #9affc4; }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Micro Radar CYD</h1>
+  <p class="sub">
+    Rastreador de aeronaves para a placa ESP32-2432S028R<br>
+    <span class="en">Aircraft tracker for the ESP32-2432S028R &ldquo;Cheap Yellow Display&rdquo;</span>
+  </p>
+
+  <div class="panel">
+    <h2>Gravar na placa / Flash the board</h2>
+
+    <esp-web-install-button manifest="manifest.json">
+      <button class="flash" slot="activate">Conectar e gravar</button>
+      <span slot="unsupported" class="unsupported">
+        Seu navegador nao suporta WebSerial. Use <strong>Chrome</strong> ou <strong>Edge</strong> num computador.<br>
+        <span class="en">This browser has no WebSerial. Use Chrome or Edge on a desktop.</span>
+      </span>
+      <span slot="not-allowed" class="unsupported">
+        A pagina precisa estar em HTTPS para acessar a porta serial.<br>
+        <span class="en">HTTPS is required to reach the serial port.</span>
+      </span>
+    </esp-web-install-button>
+
+    <div class="note">
+      Ligue a placa pelo cabo USB antes de clicar. O navegador vai pedir que voce
+      escolha a porta &mdash; na CYD ela aparece como <code>CH340</code> ou
+      <code>CP210x</code>.
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Depois de gravar / After flashing</h2>
+    <ol>
+      <li>
+        A placa cria a rede <code>MicroRadar-Setup</code>. Conecte-se a ela pelo
+        celular e escolha o seu WiFi.
+      </li>
+      <li>
+        Depois de conectada, abra <code>http://microradar.local</code> para definir
+        latitude, longitude, raio, idioma e tema.
+      </li>
+      <li>
+        As credenciais da OpenSky Network sao opcionais, mas sem elas o limite diario
+        de consultas cai de 4000 para 400.
+      </li>
+    </ol>
+    <div class="note">
+      Atualizacoes seguintes dispensam o cabo: a propria pagina de configuracao tem
+      <strong>Atualizar firmware</strong>, que recebe o <code>.bin</code> pela rede.
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Na primeira gravacao / First flash</h2>
+    <p style="margin:0">
+      Marque <strong>Erase device</strong> se a placa ja rodou outro firmware. A tabela
+      de particoes deste projeto mudou para permitir atualizacao pela rede, e uma
+      instalacao por cima da antiga pode nao iniciar.
+    </p>
+    <p class="en" style="margin:10px 0 0">
+      Tick <em>Erase device</em> when the board previously ran other firmware: the
+      partition table changed to make OTA possible.
+    </p>
+  </div>
+
+  <footer>
+    <a href="https://github.com/fgsilva12/micro-radar-cyd">Codigo-fonte no GitHub</a>
+    &middot; Derivado do micro-radar de Anthony Sturdy
+  </footer>
+
+</main>
+</body>
+</html>

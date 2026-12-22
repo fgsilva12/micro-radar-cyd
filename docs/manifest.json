@@ -1,0 +1,13 @@
+{
+  "name": "Micro Radar CYD",
+  "version": "2026.12.22",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "firmware/micro-radar-cyd.bin", "offset": 0 }
+      ]
+    }
+  ]
+}
